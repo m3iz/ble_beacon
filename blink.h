@@ -2,10 +2,10 @@
 #define __BLINK_H__ 1
 #include <Arduino.h> 
 
-extern bool inZone;
-extern bool led;
+extern volatile bool inZone;
+extern volatile bool led;
 extern int mval;
-extern int radio_state;
+extern volatile int radio_state;
 void BLINK_init(void); 
 void helloBlink(void);
 void BLINK_green(void);  

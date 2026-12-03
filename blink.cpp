@@ -5,7 +5,7 @@
 //красную зону можно сделать по кол-ву отчестов так же/ можно сделать проверку на 15 средних значений, лучше меньше, моргает редко
 int LED1 = 22; //22 red
 int LED2 = 21;  //21
-bool led=false;
+volatile bool led=false;
 int dvalue = 0;
 void BLINK_init() {
   Serial.begin(115200);

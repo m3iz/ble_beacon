@@ -12,7 +12,7 @@
 #include <HardwareSerial.h>
 HardwareSerial SerialSTM(2);          // UART2 для связи с STM32
 #define RX_BUF_SIZE 256
-int radio_state = 0;                  // переменная, меняемая по UART
+volatile int radio_state = 0;         // shared with the LED task
 // ==============================
 
 uint64_t chipId = 0;
@@ -31,7 +31,7 @@ BLECharacteristic* pCharacteristic;
 
 int mval=0;
 int rcounter = 0;
-bool inZone = false;
+volatile bool inZone = false;
 bool deviceFound = false;
 bool inrow = false;
 
@@ -200,6 +200,8 @@ void uartReadTask(void *pvParameters)
 {
     static char rxbuf[RX_BUF_SIZE];
     static uint16_t len = 0;
+    uint32_t lastStatusTx = 0;
+    uint8_t lastStatus = 0xff;
 
     while (true)
     {
@@ -241,6 +243,18 @@ void uartReadTask(void *pvParameters)
                 len = 0;
                 memset(rxbuf, 0, sizeof(rxbuf));
             }
+        }
+
+        // Status for STM32/LSR: bit 0 = BLE warning, bit 1 = red zone.
+        // Three-byte frame lets STM32 reject a partial/corrupt UART message.
+        const uint8_t status = (inZone ? 1u : 0u) |
+                               ((inZone && led) ? 2u : 0u);
+        const uint32_t now = millis();
+        if (status != lastStatus || (uint32_t)(now - lastStatusTx) >= 500u) {
+            const uint8_t frame[3] = {0xA5u, status, (uint8_t)(status ^ 0xFFu)};
+            SerialSTM.write(frame, sizeof frame);
+            lastStatus = status;
+            lastStatusTx = now;
         }
 
         vTaskDelay(pdMS_TO_TICKS(5));
